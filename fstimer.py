@@ -2,6 +2,8 @@
 
 import fstimer.fslogger
 
+import gi
+gi.require_version('Gtk', '3.0')
 import fstimer.timer
 from gi.repository import Gtk
 

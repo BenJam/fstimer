@@ -233,7 +233,7 @@ class PyTimer(object):
         bad_fields = []
         for field, text in self.printfields.items():
             if not (field in self.fields or field in ['Time', 'Pace']):
-                vars_ = re.findall("\{[^}]+\}", text)
+                vars_ = re.findall(r"\{[^}]+\}", text)
                 for var in vars_:
                     name = var[1:-1]
                     if not (name in self.fields or name == 'Time'):

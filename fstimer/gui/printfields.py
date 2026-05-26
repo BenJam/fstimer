@@ -198,7 +198,7 @@ class PrintFieldsWin(Gtk.Window):
         # Validate the code
         try:
             # First make sure all of the variables are Time or a registration field
-            vars_ = re.findall("\{[^}]+\}", text)
+            vars_ = re.findall(r"\{[^}]+\}", text)
             for var in vars_:
                 name = var[1:-1]
                 if not (name in self.fields or name == 'Time'):
