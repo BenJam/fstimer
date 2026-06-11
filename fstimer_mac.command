@@ -1,3 +1,3 @@
 #!/bin/sh
 cd "$(dirname "$0")"
-exec ./.venv/bin/python fstimer.py
+exec uv run python fstimer.py
