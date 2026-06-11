@@ -112,13 +112,13 @@ class TimingWin(Gtk.Window):
         # our default t0, and the stuff on top for setting/edit t0
         self.t0 = 0.
         self._timing_started = False
-        btn_t0 = Gtk.Button('Start!')
-        btn_t0.connect('clicked', self.set_t0)
+        self.btn_t0 = Gtk.Button('Start!')
+        self.btn_t0.connect('clicked', self.set_t0)
         # time display
         self.clocklabel = Gtk.Label()
         self.clocklabel.modify_font(Pango.FontDescription("sans 20"))
         self.clocklabel.set_markup(time_format(0))
-        tophbox.pack_start(btn_t0, False, False, 10)
+        tophbox.pack_start(self.btn_t0, False, False, 10)
         tophbox.pack_start(self.clocklabel, False, False, 10)
         timevbox1 = Gtk.VBox(False, 8)
         timevbox1.pack_start(tophbox, False, False, 0)
@@ -203,6 +203,7 @@ class TimingWin(Gtk.Window):
         timehbox.pack_start(vspacer, False, False, 0)
         self.add(timehbox)
         self.show_all()
+        self._autoload_times()
 
     def print_corrected_time(self, column, renderer, model, itr, data):
         '''computes a handicap corrected time from en entry in the timing model'''
@@ -563,6 +564,8 @@ class TimingWin(Gtk.Window):
                     #self.timestr = saveresults['timestr'] #We will _not_ overwrite when resuming.
                     self.t0 = saveresults['t0']
                     GLib.timeout_add(100, self.update_clock) #start the stopwatch
+                    self._timing_started = True
+                    self.btn_t0.set_sensitive(False)
                 # Recompute how many racers have checked in
                 self.racers_in = [0] * self.numlaps
                 for ID in self.rawtimes['ids']:
@@ -598,6 +601,40 @@ class TimingWin(Gtk.Window):
         }
         with open(os.path.join(self.path, os.path.basename(self.path) + '_times.json'), 'w', encoding='utf-8') as fout:
             json.dump(saveresults, fout)
+
+    def _autoload_times(self):
+        '''Silently load autosave file on startup if one exists'''
+        filepath = os.path.join(self.path, os.path.basename(self.path) + '_times.json')
+        if not os.path.exists(filepath):
+            return
+        try:
+            with open(filepath, 'r', encoding='utf-8') as fin:
+                saveresults = json.load(fin)
+            newrawtimes = saveresults['rawtimes']
+            self.rawtimes['ids'] = newrawtimes['ids']
+            self.rawtimes['times'] = newrawtimes['times']
+            self.t0 = saveresults['t0']
+            GLib.timeout_add(100, self.update_clock)
+            self.racers_in = [0] * self.numlaps
+            for ID in self.rawtimes['ids']:
+                self.update_racers(ID)
+            self.offset = len(self.rawtimes['times']) - len(self.rawtimes['ids'])
+            self.update_racers_label()
+            self.timemodel.clear()
+            if self.offset >= 0:
+                adj_ids = ['' for i_unused in range(self.offset)]
+                adj_ids.extend(self.rawtimes['ids'])
+                adj_times = list(self.rawtimes['times'])
+            else:
+                adj_times = ['' for i_unused in range(-self.offset)]
+                adj_times.extend(self.rawtimes['times'])
+                adj_ids = list(self.rawtimes['ids'])
+            for entry in zip(adj_ids, adj_times):
+                self.timemodel.append(list(entry))
+            self._timing_started = True
+            self.btn_t0.set_sensitive(False)
+        except (IOError, ValueError, KeyError, TypeError):
+            pass
 
     def done_timing(self, source):
         '''Handles click on the Done button'''
