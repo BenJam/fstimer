@@ -417,6 +417,7 @@ class TimingWin(Gtk.Window):
             self.lapcounter = defaultdict(int)
             self.lapcounter.update(Counter(self.rawtimes['ids']))
         self.winedittime.hide()
+        self._autosave_times()
 
     def editblocktimedone(self, pathlist, operation, timestr):
         '''Handled result of the editing of a block of times
@@ -439,6 +440,7 @@ class TimingWin(Gtk.Window):
                 # This will happen for instance if the gtkpath has a blank time
                 pass
         self.wineditblocktime.hide()
+        self._autosave_times()
 
     def timing_rm_ID(self, jnk_unused):
         '''Handles click on the Drop ID button
@@ -483,6 +485,7 @@ class TimingWin(Gtk.Window):
                         # There is a blank row at the top which should be removed.
                         treeiter = self.timemodel.get_iter((rowcounter,))
                         self.timemodel.remove(treeiter)
+                    self._autosave_times()
 
     def timing_rm_time(self, jnk_unused):
         '''Handles click on Drop time comment
@@ -527,6 +530,7 @@ class TimingWin(Gtk.Window):
                         # there is a blank row at the top which should be removed.
                         treeiter = self.timemodel.get_iter((rowcounter,))
                         self.timemodel.remove(treeiter)
+                    self._autosave_times()
 
     def resume_times(self, jnk_unused, isMerge):
         '''Handles click on Resume button'''
