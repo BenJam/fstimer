@@ -111,6 +111,7 @@ class TimingWin(Gtk.Window):
         tophbox = Gtk.HBox()
         # our default t0, and the stuff on top for setting/edit t0
         self.t0 = 0.
+        self._timing_started = False
         btn_t0 = Gtk.Button('Start!')
         btn_t0.connect('clicked', self.set_t0)
         # time display
@@ -180,16 +181,11 @@ class TimingWin(Gtk.Window):
         edit_vbox.pack_start(btnEDIT, False, False, 0)
         edit_align = Gtk.Alignment.new(1, 0, 1, 0)
         edit_align.add(edit_vbox)
-        #Then the print and save buttons
+        #Then the print button
         btnPRINT = Gtk.Button('Printouts')
         btnPRINT.connect('clicked', self.print_html, pytimer)
-        btnSAVE = GtkStockButton('save',"Save")
-        btnSAVE.connect('clicked', self.save_times)
-        save_vbox = Gtk.VBox(True, 8)
-        save_vbox.pack_start(btnPRINT, False, False, 0)
-        save_vbox.pack_start(btnSAVE, False, False, 0)
-        save_align = Gtk.Alignment.new(1, 1, 1, 0)
-        save_align.add(save_vbox)
+        print_align = Gtk.Alignment.new(1, 1, 1, 0)
+        print_align.add(btnPRINT)
         #And finally the finish button
         btnOK = GtkStockButton('close',"Close")
         btnOK.connect('clicked', self.done_timing)
@@ -198,7 +194,7 @@ class TimingWin(Gtk.Window):
         vsubbox = Gtk.VBox(True, 0)
         vsubbox.pack_start(options_align, True, True, 0)
         vsubbox.pack_start(edit_align, True, True, 0)
-        vsubbox.pack_start(save_align, True, True, 0)
+        vsubbox.pack_start(print_align, True, True, 0)
         vsubbox.pack_start(done_align, True, True, 0)
         vspacer = Gtk.Alignment.new(1, 1, 0, 0)
         vspacer.add(vsubbox)
@@ -262,6 +258,8 @@ class TimingWin(Gtk.Window):
         self.t0 = time.time()
         GLib.timeout_add(100, self.update_clock) #update clock every 100ms
         btn.set_sensitive(False)
+        self._timing_started = True
+        self._autosave_times()
 
     def restart_t0(self, jnk_unused):
         '''Handles click on restart clock button'''
@@ -589,30 +587,25 @@ class TimingWin(Gtk.Window):
                 error_dialog.destroy()
         chooser.destroy()
 
-    def save_times(self, jnk_unused):
-        '''Handles click on the Save button
-           jsonn dump to the already specified filename'''
-        saveresults = {}
-        saveresults['rawtimes'] = self.rawtimes
-        saveresults['timestr'] = self.timestr
-        saveresults['t0'] = self.t0
-        with open(os.path.join(self.path, os.path.basename(self.path)+'_'+self.timestr+'_times.json'), 'w', encoding='utf-8') as fout:
+    def _autosave_times(self):
+        '''Silently write current timing state to the times JSON file'''
+        if not self._timing_started:
+            return
+        saveresults = {
+            'rawtimes': self.rawtimes,
+            'timestr': self.timestr,
+            't0': self.t0,
+        }
+        with open(os.path.join(self.path, os.path.basename(self.path) + '_times.json'), 'w', encoding='utf-8') as fout:
             json.dump(saveresults, fout)
-        md = MsgDialog(self, 'information', ['ok'], 'Saved!', 'Times saved!')
-        md.run()
-        md.destroy()
 
     def done_timing(self, source):
-        '''Handles click on the Done button
-           Gives a dialog before closing.'''
-        oktime_dialog2 = MsgDialog(self, 'question', ['yes', 'no', 'cancel'], 'Save?', 'Do you want to save before finishing?\nUnsaved data will be lost.')
-        response2 = oktime_dialog2.run()
-        oktime_dialog2.destroy()
-        if response2 == Gtk.ResponseType.CANCEL:
-            return
-        elif response2 == Gtk.ResponseType.YES:
-            self.save_times(None)
-        self.hide()
+        '''Handles click on the Done button'''
+        dialog = MsgDialog(self, 'question', ['yes', 'no'], 'Finish timing?', 'Are you sure you want to finish timing?')
+        response = dialog.run()
+        dialog.destroy()
+        if response == Gtk.ResponseType.YES:
+            self.hide()
 
     def update_racers(self, ID):
         '''Updates racers_reg and racers_in after arrival of user ID'''
@@ -654,6 +647,7 @@ class TimingWin(Gtk.Window):
         except ValueError:
             pass
         self.entrybox.set_text('')
+        self._autosave_times()
 
     def new_blank_time(self):
         '''Record a new time'''
@@ -668,6 +662,7 @@ class TimingWin(Gtk.Window):
             self.timemodel.set_value(self.timemodel.get_iter(-self.offset-1), 1, t)
         self.offset += 1
         self.entrybox.set_text('')
+        self._autosave_times()
 
     def print_csv(self, pytimer):
         res = print_times(pytimer, True)  # True is to print csv
