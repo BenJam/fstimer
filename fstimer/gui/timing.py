@@ -47,6 +47,7 @@ class TimingWin(Gtk.Window):
     def __init__(self, pytimer, timebtn):
         '''Builds and display the compilation error window'''
         super(TimingWin, self).__init__(Gtk.WindowType.TOPLEVEL)
+        self.pytimer = pytimer
         self.path = pytimer.path
         self.projecttype = pytimer.projecttype
         self.fields = pytimer.fields
@@ -418,6 +419,7 @@ class TimingWin(Gtk.Window):
             self.lapcounter.update(Counter(self.rawtimes['ids']))
         self.winedittime.hide()
         self._autosave_times()
+        self._autoprint()
 
     def editblocktimedone(self, pathlist, operation, timestr):
         '''Handled result of the editing of a block of times
@@ -441,6 +443,7 @@ class TimingWin(Gtk.Window):
                 pass
         self.wineditblocktime.hide()
         self._autosave_times()
+        self._autoprint()
 
     def timing_rm_ID(self, jnk_unused):
         '''Handles click on the Drop ID button
@@ -486,6 +489,7 @@ class TimingWin(Gtk.Window):
                         treeiter = self.timemodel.get_iter((rowcounter,))
                         self.timemodel.remove(treeiter)
                     self._autosave_times()
+                    self._autoprint()
 
     def timing_rm_time(self, jnk_unused):
         '''Handles click on Drop time comment
@@ -531,6 +535,7 @@ class TimingWin(Gtk.Window):
                         treeiter = self.timemodel.get_iter((rowcounter,))
                         self.timemodel.remove(treeiter)
                     self._autosave_times()
+                    self._autoprint()
 
     def resume_times(self, jnk_unused, isMerge):
         '''Handles click on Resume button'''
@@ -605,6 +610,16 @@ class TimingWin(Gtk.Window):
         }
         with open(os.path.join(self.path, os.path.basename(self.path) + '_times.json'), 'w', encoding='utf-8') as fout:
             json.dump(saveresults, fout)
+
+    def _autoprint(self):
+        '''Silently generate CSV and HTML results files'''
+        if not self._timing_started:
+            return
+        try:
+            print_times(self.pytimer, True)
+            print_times(self.pytimer, False)
+        except Exception:
+            pass
 
     def _autoload_times(self):
         '''Silently load autosave file on startup if one exists'''
@@ -689,6 +704,7 @@ class TimingWin(Gtk.Window):
             pass
         self.entrybox.set_text('')
         self._autosave_times()
+        self._autoprint()
 
     def new_blank_time(self):
         '''Record a new time'''
